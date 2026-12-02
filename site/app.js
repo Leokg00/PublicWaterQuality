@@ -26,6 +26,17 @@ const CITIES = {
     parksDataUrl: '../data/nearest_parks.geojson',
     seasonDataUrl: '../data/season_data.json',
     safeLimit: 100,   // E. coli per 100 mL
+    subject: 'Beach',       // used in panel titles
+    unitLabel: 'beaches',   // used in the status line
+    recentLabel: '3-season average',   // name of the second base layer
+    verdicts: { ok: 'Safe for swimming', bad: 'Not safe for swimming' },
+    // Both Toronto layers are coloured the same way, so one key serves both.
+    legend: {
+      title: 'E. coli (per 100 mL)',
+      rows: [['#2ca02c', 'Safe (&le; 100)'],
+             ['#d62728', 'Unsafe (&gt; 100)'],
+             ['#1b998b', 'Nearby park']]
+    },
         about: `
       <p class="lede">This map shows the water quality of beaches in Toronto, which is otherwise only accessable from going to the beach itself.</p>
       <p><strong>This map is for:</strong> Distance Swimmers, Recreational Users, and Water Quality Researchers.</p>
@@ -60,7 +71,90 @@ const CITIES = {
       <p> These charts show the percentage of unsafe readings for each category. For example, 44% of readings were unsafe when there was more than 30mm of rain in the prior 3 days. The month of July had the highest percentage of unsafe readings at 21%.</p>
       <p class="source-note"><em>Source: City of Toronto beach water quality open data; Environment and Climate Change Canada daily precipitation (TORONTO CITY station), 2007-2026.</em></p>`
   }
-  // , montreal: { name: 'Montréal', center: [...], zoom: 11, dataUrl: '...', safeLimit: ..., about: `...` }
+  ,
+  // Montréal's QUALO network. Note what is NOT here: no recentDataUrl,
+  // parksDataUrl or seasonDataUrl. Those layers are Toronto-only so far, and
+  // the loader below treats each of them as optional rather than required.
+  montreal: {
+    name: 'Montréal',
+    center: [45.51, -73.72],
+    zoom: 10,
+    // Two layers, as Toronto has: the last sample taken, and the season as a
+    // whole. They tell very different stories, so both are offered.
+    dataUrl: '../data/montreal_latest.geojson',
+    recentDataUrl: '../data/montreal_stations.geojson',
+    safeLimit: 200,   // fecal coliforms per 100 mL (MELCCFP direct-contact criterion)
+    subject: 'Shoreline',
+    unitLabel: 'monitoring stations',
+    recentLabel: '2026 season average',
+    verdicts: { ok: 'Met the limit that day', bad: 'Over the limit that day' },
+
+    // The five bands the city uses on its own QUALO map, applied to a single
+    // reading. Lowest first: markerColour() returns the first band the value
+    // fits. Values below 1 fall into Excellent rather than inventing a band.
+    latestScale: [
+      { max: 20,       colour: '#4ca98f', label: 'Excellent (1 to 20)' },
+      { max: 100,      colour: '#a8cf7a', label: 'Good (21 to 100)' },
+      { max: 200,      colour: '#f2e18a', label: 'Satisfactory (101 to 200)' },
+      { max: 1000,     colour: '#e8964a', label: 'Bad (201 to 1000)' },
+      { max: Infinity, colour: '#e05a5a', label: 'Polluted (1001 and above)' }
+    ],
+
+    // Two layers, two keys. The season layer deliberately does NOT use the five
+    // bands: a station whose geometric mean sits in "Good" can still fail the
+    // certification rule on spikes, and 35 of 103 do.
+    legend: {
+      latest: { title: 'Fecal coliforms (CFU/100 mL)', rows: null },   // filled from latestScale
+      recent: {
+        title: 'QUALO certification, 2026',
+        rows: [['#2ca02c', 'Met the seasonal limit'],
+               ['#d62728', 'Did not meet it']]
+      }
+    },
+    about: `
+      <p class="lede">This map shows the bacteriological quality of the water along Montréal's shoreline, measured weekly through the summer at 103 monitoring stations.</p>
+      <p><strong>These are not beaches.</strong> The QUALO network samples the shoreline:
+         62 park shorelines, 13 street ends, 8 marinas, 7 canal and lock sites, and only
+         3 named beaches. A reading says whether the water was clean enough for direct
+         contact &mdash; swimming, paddling, surfing &mdash; not whether swimming is permitted there.</p>
+      <p><strong>What &ldquo;safe&rdquo; means here:</strong> Québec's environment ministry (MELCCFP)
+         sets a limit of <strong>200 fecal coliforms per 100 mL</strong> for activities involving
+         direct contact with the water. That is a different bacterium and a different number from
+         Toronto's 100 E.&nbsp;coli per 100 mL, so the two cities cannot be compared reading for reading.</p>
+      <p><strong>Two layers, two questions.</strong> Use the control at the top right of the map
+         to switch between them:</p>
+      <ul>
+        <li><strong>Latest reading</strong> &mdash; the single most recent sample at each station,
+            taken 2&ndash;4 November 2026, judged against the 200 limit. 5 stations were over.</li>
+        <li><strong>2026 season average</strong> &mdash; the whole season. A station earns its
+            <em>QUALO certification</em> only if the geometric mean of all 26 readings stays at or
+            below 200 <em>and</em> no more than 10% of its samples exceed 400. 40 stations failed.</li>
+      </ul>
+      <p>The gap between 5 and 40 is not an error. The season ended in dry November weather, so the
+         final round of samples came back far cleaner than the summer as a whole. One reading tells
+         you about one day; the season tells you what the water is usually like.</p>
+      <section>
+        <h2>Why the shoreline is monitored</h2>
+        <p>Two reasons at once. It tells people whether they can get in the water, and it finds
+           broken sewage infrastructure: a station reading high points at a problem upstream.
+           Two-thirds of the Montréal agglomeration is on a combined sewer that carries
+           stormwater and wastewater in one pipe, so heavy rain can push untreated sewage
+           into the river &mdash; which is why readings climb after a storm.</p>
+      </section>
+      <section>
+        <h2>Where this comes from</h2>
+        <ul>
+          <li><a href="https://donnees.montreal.ca/dataset/rsma-qualite-de-l-eau-en-rive-qualo">Qualité de l'eau en rive (QUALO) du réseau de suivi du milieu aquatique (RSMA)</a>,
+              Ville de Montréal, accessed 2026-11-27. I joined the current season to the 2012&ndash;2025 history,
+              dropped cancelled visits, and computed each station's season verdict in
+              <code>montreal_quality.ipynb</code>.</li>
+          <li><a href="https://donnees.montreal.ca/dataset/7ec7db2d-72e5-405c-a9ae-7f4269758178">2022 Environmental Assessment Report: Portrait of the Quality of Montréal's Water Bodies</a>,
+              Ville de Montréal, accessed 2026-11-27. The certification rule and the four quality
+              labels come from this report; my notebook checks itself against its published
+              figure of 60 certified stations in 2022.</li>
+        </ul>
+      </section>`
+  }
 };
 
 
@@ -98,13 +192,29 @@ let seasonView = null;     // { eventDate, dayOffset, displayDate, restoreTo }
 
 // Builds one coloured-marker layer from GeoJSON, using the given function
 // to write each marker's popup text.
-function makeLayer(data, city, popupFn) {
+// A `scale` is a list of bands, lowest first, each with a `max` and a colour.
+// Montreal's latest-reading layer uses the five bands the city's own QUALO map
+// uses, so a reader who has seen theirs recognises ours. Without a scale the
+// marker is simply safe or unsafe:
+//   - Montreal's features carry `unsafe` already worked out, because its
+//     seasonal rule is a geometric mean plus a cap on spikes;
+//   - Toronto has no such key and falls through to the threshold test.
+function markerColour(p, city, scale) {
+  if (scale) {
+    for (let i = 0; i < scale.length; i++) {
+      if (p.avg_ecoli <= scale[i].max) { return scale[i].colour; }
+    }
+  }
+  const unsafe = p.unsafe !== undefined ? p.unsafe : p.avg_ecoli > city.safeLimit;
+  return unsafe ? colours.unsafe : colours.safe;
+}
+
+function makeLayer(data, city, popupFn, scale) {
   return L.geoJSON(data, {
     pointToLayer: function (feature, latlng) {
-      const unsafe = feature.properties.avg_ecoli > city.safeLimit;
       return L.circleMarker(latlng, {
         radius: 8, stroke: true, color: '#000', weight: 1,
-        fillColor: unsafe ? colours.unsafe : colours.safe, fillOpacity: 0.8
+        fillColor: markerColour(feature.properties, city, scale), fillOpacity: 0.8
       });
     },
     onEachFeature: function (feature, layer) {
@@ -124,17 +234,32 @@ const CATEGORY_RATE = {
 
 function categoryLine(p) {
   if (!p.category) { return ''; }
+  // A feature may carry its own rate (Montreal does); fall back to Toronto's
+  // table for data written before that property existed.
+  if (p.category_rate !== undefined) {
+    return '<br><em>' + p.category + '</em> — ' + p.category_rate + '% of readings over the limit';
+  }
   const rate = CATEGORY_RATE[p.category];
   return '<br><em>' + p.category + '</em>' +
          (rate ? ' — ' + rate + '% of readings unsafe since 2007' : '');
 }
 
+// One reading on one day, judged against the city's single-sample limit.
+// The wording comes from the city, because "safe for swimming" is a promise
+// Toronto's beaches can make and Montreal's shoreline stations cannot.
 function latestPopup(p, city) {
-  const verdict = p.avg_ecoli > city.safeLimit ? 'Not safe for swimming' : 'Safe for swimming';
+  const words = city.verdicts || { ok: 'Safe for swimming', bad: 'Not safe for swimming' };
+  const unsafe = p.unsafe !== undefined ? p.unsafe : p.avg_ecoli > city.safeLimit;
+  const label = p.indicator || 'Average E. coli';
+  const unit = p.unit || 'per 100 mL';
+  const when = p.n_readings > 1
+    ? 'Sampled ' + p.date + ' (' + p.n_readings + ' readings)'
+    : 'Sampled ' + p.date;
+
   return '<strong>' + p.beach_name + '</strong><br>' +
-    verdict + '<br>' +
-    'Average E. coli: ' + p.avg_ecoli + ' per 100 mL<br>' +
-    'Sampled ' + p.date + ' (' + p.n_readings + ' readings)' +
+    (unsafe ? words.bad : words.ok) + '<br>' +
+    label + ': ' + p.avg_ecoli + ' ' + unit + '<br>' +
+    when +
     categoryLine(p);
 }
 
@@ -185,11 +310,31 @@ function makeEventLayer(dateStr, city) {
   });
 }
 
+// The aggregate layer. Toronto averages several seasons; Montreal summarises one
+// season against the QUALO certification rule, which is a different kind of
+// judgement and so gets its own wording.
 function recentPopup(p, city) {
+  const label = p.indicator || 'Average E. coli';
+  const unit = p.unit || 'per 100 mL';
+
+  if (p.certified !== undefined) {
+    // A station can sit well under the limit on average and still fail, because
+    // the rule also caps how often it may spike. Without this line the popup
+    // reads as a contradiction: a failing verdict next to a number under the limit.
+    const spikes = p.pct_over_400 !== undefined
+      ? '<br>' + p.pct_over_400 + '% of samples over 400 (at most 10% allowed)'
+      : '';
+    return '<strong>' + p.beach_name + '</strong><br>' +
+      (p.certified ? 'Met the seasonal limit' : 'Did not meet the seasonal limit') + '<br>' +
+      label + ': ' + p.avg_ecoli + ' ' + unit + spikes + '<br>' +
+      p.season + ' season (' + p.n_readings + ' readings, to ' + p.date + ')' +
+      categoryLine(p);
+  }
+
   const verdict = p.avg_ecoli > city.safeLimit ? 'Usually not safe for swimming' : 'Usually safe for swimming';
   return '<strong>' + p.beach_name + '</strong><br>' +
     verdict + '<br>' +
-    'Average E. coli: ' + p.avg_ecoli + ' per 100 mL<br>' +
+    label + ': ' + p.avg_ecoli + ' ' + unit + '<br>' +
     'Averaged over the last ' + p.seasons_used + ' seasons' +
     categoryLine(p);
 }
@@ -465,9 +610,16 @@ function showSeason(key) {
 // switcher always names what is actually on the map.
 function rebuildLayersControl() {
   if (layersControl) { map.removeControl(layersControl); }
-  const bases = { 'Latest reading': latestLayer, '3-season average': recentLayer };
+  // A city may not have every layer, so each one is named only when it exists --
+  // otherwise the switcher offers a choice that would blank the map.
+  const named = CITIES[currentCity] || {};
+  const bases = {};
+  bases[named.latestLabel || 'Latest reading'] = latestLayer;
+  if (recentLayer) { bases[named.recentLabel || '3-season average'] = recentLayer; }
   if (eventLayer) { bases['Rain event'] = eventLayer; }
-  layersControl = L.control.layers(bases, { 'Nearby parks': parksLayer }).addTo(map);
+  const overlays = {};
+  if (parksLayer) { overlays['Nearby parks'] = parksLayer; }
+  layersControl = L.control.layers(bases, overlays).addTo(map);
 }
 
 // --- rain-event playback --------------------------------------------------
@@ -513,7 +665,7 @@ function enterEventMode(eventDate, mm) {
   if (recentLayer) { map.removeLayer(recentLayer); }
 
   seasonView = { eventDate: eventDate, mm: mm, dayOffset: 0, displayDate: eventDate, restoreTo: restoreTo };
-  document.getElementById('legend-unsampled').hidden = false;
+  renderLegend();   // adds the 'not sampled' key
   setEventDay(0);
 }
 
@@ -524,7 +676,7 @@ function exitEventMode(restore) {
   const restoreTo = seasonView.restoreTo;   // read before clearing the state
   if (eventLayer) { map.removeLayer(eventLayer); eventLayer = null; }
   seasonView = null;
-  document.getElementById('legend-unsampled').hidden = true;
+  renderLegend();   // drops the 'not sampled' key
   drawEventBanner();
   if (restore) {
     const back = (restoreTo === 'recent') ? recentLayer : latestLayer;
@@ -533,9 +685,44 @@ function exitEventMode(restore) {
   rebuildLayersControl();
 }
 
+// The legend has to describe what is actually drawn, and that depends on both
+// the city and which layer is showing -- so it is built here rather than written
+// once into index.html.
+function renderLegend() {
+  const city = CITIES[currentCity];
+  const box = document.querySelector('.legend');
+  if (!city || !city.legend || !box) { return; }
+
+  // A city may key its legend per layer, or give one key for both.
+  const showingRecent = Boolean(recentLayer && map.hasLayer(recentLayer));
+  const spec = city.legend.rows
+    ? city.legend
+    : (showingRecent ? city.legend.recent : city.legend.latest);
+
+  // A per-layer key may take its rows straight from that layer's colour scale,
+  // so the swatches can never drift from the colours on the map.
+  const rows = spec.rows || city.latestScale.map(function (b) {
+    return [b.colour, b.label];
+  });
+
+  let html = '<strong>' + spec.title + '</strong><br>' +
+    rows.map(function (r) {
+      return '<span style="background:' + r[0] + '"></span>' + r[1];
+    }).join('<br>');
+
+  // Rebuilt every time, so this is derived from the map's state rather than
+  // left sitting in the DOM where the next redraw would lose it.
+  if (seasonView) {
+    html += '<br><span style="background:#e8c547;border:2px solid #b8860b;' +
+            'box-sizing:border-box"></span>Not sampled that day';
+  }
+  box.innerHTML = html;
+}
+
 // Picking any other base layer leaves the event behind
 map.on('baselayerchange', function (e) {
   if (seasonView && e.layer !== eventLayer) { exitEventMode(false); }
+  renderLegend();   // the key follows the layer
 });
 
 function showSection(key, section) {
@@ -543,8 +730,9 @@ function showSection(key, section) {
   if (key !== currentCity) { showCity(key); }
   if (seasonView && section !== 'season') { exitEventMode(true); }
 
+  const subject = city.subject || 'Beach';
   const titles = {
-    about: city.name + ' Beach Water Quality',
+    about: city.name + ' ' + subject + ' Water Quality',
     trends: city.name + ' Historical Quality Trends',
     season: city.name + ' Season Summary'
   };
@@ -595,7 +783,14 @@ function showCity(key) {
     });
   }
 
-  Promise.all([loadJSON(city.dataUrl), loadJSON(city.recentDataUrl), loadJSON(city.parksDataUrl)])
+  // Only dataUrl is required. A city without the extra layers resolves them as
+  // null rather than fetching "undefined", which would 404 and send a perfectly
+  // good load into the .catch below.
+  function loadOptional(url) {
+    return url ? loadJSON(url) : Promise.resolve(null);
+  }
+
+  Promise.all([loadJSON(city.dataUrl), loadOptional(city.recentDataUrl), loadOptional(city.parksDataUrl)])
     .then(function (results) {
 
       clearMapError();
@@ -603,7 +798,7 @@ function showCity(key) {
       const recentData = results[1];
       const parksData = results[2];
 
-      latestLayer = makeLayer(latestData, city, latestPopup).addTo(map);
+      latestLayer = makeLayer(latestData, city, latestPopup, city.latestScale).addTo(map);
 
             if (!marksAdded) {
         // topleft: memory.js already owns topright, and stacking all three
@@ -613,17 +808,28 @@ function showCity(key) {
         marksAdded = true;
       }
 
-      recentLayer = makeLayer(recentData, city, recentPopup);
-      parksLayer = L.layerGroup([
+      recentLayer = recentData ? makeLayer(recentData, city, recentPopup) : null;
+      parksLayer = parksData ? L.layerGroup([
         makeParkLines(latestData, parksData),   // drawn first, so dots sit on top
         makeParksLayer(parksData)
-      ]);
+      ]) : null;
 
       latestGeo = latestData;   // kept so a past day can reuse this geometry
+
+      // Fill the header's testing date from the data, so it can never go stale.
+      const dates = latestData.features.map(function (f) { return f.properties.date; }).filter(Boolean);
+      const stamp = document.getElementById('last-tested');
+      if (stamp && dates.length) {
+        stamp.textContent = new Date(dates.sort().pop() + 'T00:00:00Z')
+          .toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+      }
+
       rebuildLayersControl();
+      renderLegend();
 
       document.getElementById('status').textContent =
-        'Showing ' + latestData.features.length + ' beaches in ' + city.name + '.';
+        'Showing ' + latestData.features.length + ' ' +
+        (city.unitLabel || 'beaches') + ' in ' + city.name + '.';
     })
    .catch(function (err) {
       showMapError('The beach readings could not be loaded. Check your connection and reload the page.');
@@ -656,12 +862,24 @@ Object.keys(CITIES).forEach(function (key) {
     const wasOpen = wrap.classList.contains('open');
     closeMenus();
     if (!wasOpen) { wrap.classList.add('open'); }
+
+    // Clicking the city itself switches to it, so the map moves straight away
+    // instead of waiting for a section to be picked. Guarded on currentCity so
+    // re-opening the menu of the city you are already on does not refetch it.
+    if (key !== currentCity) { showSection(key, 'about'); }
   });
 
   // The dropdown list
   const list = document.createElement('div');
   list.className = 'dropdown';
   SECTIONS.forEach(function (s) {
+    // Only list a section this city actually has. Montréal has no trends text
+    // and no season data yet, and an empty panel reads as a broken page.
+    const has = s[0] === 'season'
+      ? Boolean(CITIES[key].seasonDataUrl)
+      : Boolean(CITIES[key][s[0]]);
+    if (!has) { return; }
+
     const item = document.createElement('button');
     item.textContent = s[1];
     item.addEventListener('click', function () { showSection(key, s[0]); });

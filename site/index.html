@@ -31,15 +31,9 @@
      style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;
             max-width:280px;background:#fff;border-left:5px solid #b3261e;border-radius:6px;
             box-shadow:0 2px 12px rgba(0,0,0,.3);padding:12px 14px;font-size:14px"></div>
-      <div class="legend">
-        <strong>E. coli (per 100 mL)</strong><br>
-        <span style="background:#2ca02c"></span>Safe (&le; 100)<br>
-        <span style="background:#d62728"></span>Unsafe (&gt; 100)<br>
-        <span style="background:#1b998b"></span>Nearby park
-        <div id="legend-unsampled" hidden>
-          <span style="background:#e8c547;border:2px solid #b8860b;box-sizing:border-box"></span>Not sampled that day
-        </div>
-      </div>
+      <!-- Filled by renderLegend() in app.js: the key depends on which city and
+           which layer is showing, so it cannot be written once here. -->
+      <div class="legend"></div>
     </div>
   </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

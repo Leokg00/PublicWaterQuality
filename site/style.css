@@ -24,8 +24,11 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif;
 
 /* City toggle bar */
 #city-bar { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
-#city-bar button { background: transparent; color: #fff; border: 1px solid #DCBD23;
+/* Dark text, not white: this bar used to sit on the navy header, but it now
+   sits in the white story panel, where white text is invisible. */
+#city-bar button { background: transparent; color: var(--accent); border: 1px solid #DCBD23;
                    border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+#city-bar button:hover { background: #fdf6d6; }
 #city-bar button.active { background: #DCBD23; color: var(--accent); font-weight: bold; }
 
 /* Shortcut from the About panel into the Season Summary. font: inherit matters --
