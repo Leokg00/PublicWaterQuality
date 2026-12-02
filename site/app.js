@@ -75,6 +75,8 @@ const CITIES = {
         <ul>
           <li>Live rainfall-based risk estimates &mdash; the model exists in
               <code>precipitation_model.ipynb</code> but is not wired into the map.</li>
+          <li> Montreal season summary &mdash; the QUALO network has no daily rainfall data, so the same feature cannot be built for it.</li>
+          <li> Live weather updates for each beach/sampling station, I would eventually like to add this feature. 
         </ul>
       </section>
       <section>
@@ -967,6 +969,18 @@ function showCity(key) {
   const rb = document.getElementById('nav-research');
   if (rb) { rb.classList.remove('active'); }
   currentCity = key;
+
+  // The "My beaches" favourites panel is bound to Toronto's layer: rememberMarks
+  // takes a snapshot of the layer it is handed, and it is only called once, on the
+  // first load. On any other city it would advertise a Save button that does not
+  // exist in that city's popups, so hide it rather than show an instruction the
+  // reader cannot follow. Hiding the parent, not the panel, because Leaflet wraps
+  // every control in its own positioning div -- left behind, it still eats clicks.
+  const marks = document.querySelector('.geog464-marks');
+  if (marks && marks.parentElement) {
+    marks.parentElement.style.display = (key === 'toronto') ? '' : 'none';
+  }
+
   // Update the About panel and move the map
 
   document.getElementById('status').textContent = 'Loading data ...';
