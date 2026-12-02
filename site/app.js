@@ -153,7 +153,33 @@ const CITIES = {
               labels come from this report; my notebook checks itself against its published
               figure of 60 certified stations in 2022.</li>
         </ul>
-      </section>`
+      </section>`,
+    trends: `
+      <p>Montréal's shoreline behaves like Toronto's beaches: the more rain that fell before a
+         sample was taken, the more likely that sample exceeded the limit. These figures come
+         from <strong>31,001 readings across 15 seasons</strong> (2012&ndash;2026) at 103
+         monitoring stations.</p>
+      <p><strong>More rain in the 60 hours before sampling means more readings over 200:</strong></p>
+      ${chart([['0mm', 13], ['0-5mm', 17], ['5-10mm', 24], ['10-20mm', 32], ['20mm+', 46]])}
+      <p><strong>Contamination also varies through the season:</strong></p>
+      ${chart([['May', 12], ['June', 22], ['July', 23], ['Aug', 24], ['Sept', 21], ['Oct', 21]])}
+      <p>The city itself uses a threshold of <strong>8&nbsp;mm of rain in 24 hours</strong> to flag
+         samples taken in wet conditions. Those samples exceeded the limit <strong>43%</strong> of
+         the time, against <strong>16%</strong> otherwise &mdash; 2.7&times; higher.</p>
+      <p><strong>The same pattern in two cities.</strong> Toronto measures E.&nbsp;coli against a
+         limit of 100; Montréal measures fecal coliforms against 200, in a different water body,
+         under a different agency, on a weekly rather than near-daily schedule. The share of
+         readings over the limit still climbs the same way with rain &mdash; from 13% in dry
+         conditions to the mid-40s after heavy rain in both cities. The relationship is not
+         specific to Toronto. (The rainfall bands are not identical between the two, so it is the
+         shape of the response that matches, not a reading-for-reading comparison.)</p>
+      <p>Montréal can also name the mechanism. Two-thirds of the agglomeration is served by a
+         <strong>combined sewer</strong> that carries stormwater and wastewater in one pipe. Heavy
+         rain exceeds its capacity and untreated wastewater discharges at known outfalls, which is
+         why the curve bends upward rather than rising steadily.</p>
+      <p class="source-note"><em>Source: Qualité de l'eau en rive (QUALO), Réseau de suivi du milieu
+         aquatique, Ville de Montréal, 2012&ndash;2026; combined sewer figure from the city's 2022
+         Environmental Assessment Report.</em></p>`
   }
 };
 
