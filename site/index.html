@@ -2,46 +2,116 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Public Beach Water Quality</title>
+  <title>Public Water Quality</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <!-- Leaflet: the map library. Loaded from the internet, nothing to install. -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css" />
+  <meta name="description" content="Beach and shoreline water quality in Toronto and Montreal, and how rainfall changes it." />
+  <style>
+    :root { --accent: #070949; --gold: #DCBD23; }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;      /* the title sits near the top, not centred down the page */
+      padding: 9vh 24px 90px;
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      color: #fff;
+      text-align: center;
+      background: url("img/toronto-beach.jpg") center / cover no-repeat fixed #0b1030;
+    }
+
+    /* The sky in the photo is bright, so white text needs something behind it.
+       A gradient keeps the beach and swimmers visible while the heading stays legible. */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg,
+                  rgba(7, 9, 73, .78) 0%,
+                  rgba(7, 9, 73, .34) 48%,
+                  rgba(7, 9, 73, .62) 100%);
+    }
+
+    .hero { position: relative; z-index: 1; max-width: 760px; }
+
+    h1 {
+      font-size: clamp(32px, 6vw, 58px);
+      margin: 0 0 16px;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, .55);
+    }
+
+    .tagline {
+      font-size: clamp(15px, 2.2vw, 19px);
+      line-height: 1.55;
+      margin: 0 auto 36px;
+      max-width: 620px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, .65);
+    }
+
+    /* A link rather than a button: this is navigation, so middle-click and
+       "open in new tab" work the way a reader expects. */
+    .enter {
+      display: inline-block;
+      background: var(--gold);
+      color: var(--accent);
+      font-size: 18px;
+      font-weight: bold;
+      text-decoration: none;
+      padding: 14px 40px;
+      border-radius: 6px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, .4);
+      transition: background .15s ease;
+    }
+    .enter:hover { background: #fff; }
+    .enter:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+    .cities {
+      margin: 30px 0 0;
+      font-size: 14px;
+      opacity: .92;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+    }
+
+    /* CC BY-SA 4.0 requires the author, the licence and a link. */
+    .credit {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 1;
+      margin: 0;
+      padding: 8px 14px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, .9);
+      background: rgba(7, 9, 73, .55);
+    }
+    .credit a { color: #fff; }
+
+    @media (max-width: 600px) {
+      body { padding-top: 7vh; }
+      .credit { font-size: 10px; }
+    }
+  </style>
 </head>
 <body>
-  <div class="page">
-    <main class="story">
-            <h1>Public Beach Water Quality</h1>
-      <p class="season-notice">All beaches currently closed for season, reopen summer 2027</p>
-      <p class="season-date">Readings are from the last testing day, <span id="last-tested">7 September 2026</span>.</p>
-      <nav id="city-bar"></nav>
-      <h2 id="panel-title">Toronto Beach Water Quality</h2>
-      <div id="panel-text"></div>
-      <p id="status">Loading data ...</p>
-    </main>
-        <div class="mapwrap">
-      <div id="map"></div>
-      <!-- Only shown while a past rain-event day is on the map, so the reader
-           is never looking at historical data without being told the date. -->
-      <div id="event-banner" hidden
-           style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1000;
-                  background:#fff;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.3);
-                  padding:6px 10px;font-size:13px;display:flex;gap:6px;align-items:center"></div>
-      <div id="map-error" hidden
-     style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;
-            max-width:280px;background:#fff;border-left:5px solid #b3261e;border-radius:6px;
-            box-shadow:0 2px 12px rgba(0,0,0,.3);padding:12px 14px;font-size:14px"></div>
-      <!-- Filled by renderLegend() in app.js: the key depends on which city and
-           which layer is showing, so it cannot be written once here. -->
-      <div class="legend"></div>
-    </div>
-  </div>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- remember.js first: rememberMarks must exist before app.js fetches its data.
-       memory.js after: addMemory(map) needs the map object app.js creates. -->
-  <script src="remember.js"></script>
-  <script src="app.js"></script>
-  <script src="memory.js"></script>
-  <script>addMemory(map);</script>
+  <main class="hero">
+    <h1>Public Water Quality</h1>
+    <p class="tagline">
+      E.&nbsp;coli at Toronto's beaches and fecal coliforms along Montr&eacute;al's shoreline &mdash;
+      what the readings mean, and how rainfall changes them.
+    </p>
+    <a class="enter" href="map.html">Enter the map &rarr;</a>
+    <p class="cities">10 beaches in Toronto &middot; 103 monitoring stations in Montr&eacute;al</p>
+  </main>
+
+  <p class="credit">
+    Centre Island Beach (Manitou Beach), Toronto Islands &mdash; photo by Chicken4War,
+    <a href="https://creativecommons.org/licenses/by-sa/4.0" rel="license">CC BY-SA 4.0</a>,
+    via <a href="https://commons.wikimedia.org/wiki/File:Centre_Island_Beach_aka_Manitou_Beach,_Toronto_Islands_2026.jpg">Wikimedia Commons</a>.
+  </p>
 </body>
 </html>

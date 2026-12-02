@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Public Beach Water Quality</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Leaflet: the map library. Loaded from the internet, nothing to install. -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <main class="story">
+            <h1>Public Beach Water Quality</h1>
+      <p class="season-notice">All beaches currently closed for season, reopen summer 2027</p>
+      <p class="season-date">Readings are from the last testing day, <span id="last-tested">7 September 2026</span>.</p>
+      <nav id="city-bar"></nav>
+      <h2 id="panel-title">Toronto Beach Water Quality</h2>
+      <div id="panel-text"></div>
+      <p id="status">Loading data ...</p>
+    </main>
+        <div class="mapwrap">
+      <div id="map"></div>
+      <!-- Only shown while a past rain-event day is on the map, so the reader
+           is never looking at historical data without being told the date. -->
+      <div id="event-banner" hidden
+           style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1000;
+                  background:#fff;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.3);
+                  padding:6px 10px;font-size:13px;display:flex;gap:6px;align-items:center"></div>
+      <div id="map-error" hidden
+     style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;
+            max-width:280px;background:#fff;border-left:5px solid #b3261e;border-radius:6px;
+            box-shadow:0 2px 12px rgba(0,0,0,.3);padding:12px 14px;font-size:14px"></div>
+      <!-- Filled by renderLegend() in app.js: the key depends on which city and
+           which layer is showing, so it cannot be written once here. -->
+      <div class="legend"></div>
+    </div>
+  </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- remember.js first: rememberMarks must exist before app.js fetches its data.
+       memory.js after: addMemory(map) needs the map object app.js creates. -->
+  <script src="remember.js"></script>
+  <script src="app.js"></script>
+  <script src="memory.js"></script>
+  <script>addMemory(map);</script>
+</body>
+</html>

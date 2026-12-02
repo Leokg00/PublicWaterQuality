@@ -1,31 +1,35 @@
 # Public Beach Water Quality
 
-This map shows the water quality of beaches in Toronto, which is otherwise only accessible from going to the beach itself.
+This map shows the water quality of beaches and sampling stations in Toronto and Montreal.
 
-**This map is for** distance swimmers and recreational users.
+**This map is for** Water quality researchers, distance swimmers, and recreational beach users.
 
-**What you can do here:** view the water quality data for different beaches in Toronto, and see historical trends in water quality since 2007.
+**What you can do here:** view the water quality data for different beaches in Toronto and water sampling stations in Montreal. You can also and see historical trends in water quality and how it relates to precipitation for both cities.
 
 ## The five sentences
 
-1. **Problem.** Someone at the beach in Toronto (or other city) might not have access to the most recent water quality data, this site shows the most updated data and the historical trends on all supervised beaches in Toronto.
-2. **Audience.** A distance swimmer or recreational user.
-3. **Core action.** Click on each beach to see if the last reading was unsafe. Also to show historical water quality trends at the beaches.
+1. **Problem.** A water quality researcher in Toronto or Montreal might not have access to the most recent water quality data, this site shows the most updated data and the historical trends on all supervised beaches and sampling stations in Toronto and Montreal.
+2. **Audience.** A water quality researcher, distance swimmer, recreational user.
+3. **Core action.** Click on each beach to see the last water quality reading at supported sites, visualize how the water quality moves across the sites after heavy rain, and see the historical trends between rainfall and water quality
 4. **Boundary.** The map does not pull live water quality and precipitation data yet, rather just the historical data.
-5. **Data.** Open-source water quality readings from the City of Toronto as well as Government of Canada historical precipation data.
+5. **Data.** Open-source water quality readings from the City of Toronto and Montreal as well as Government of Canada historical precipation data.
 
-## How to run it
+## How to run it (if you wanted to add cities)
 
 1. Open this folder in VS Code.
-2. Run `notebooks/beach_quality.ipynb` top to bottom, make sure all test are passed.
-3. Right-click `site/index.html` and open with live server
+2. Run `notebooks/beach_quality.ipynb` and `montreal_quality.ipynb` top to bottom, make sure all test are passed.
+3. Create your city specific notebook and add your cities data, follow the same steps from formatting a CSV into GeoJSON.
+4. Right-click `site/index.html` and open with live server
+
 
 ## The layers
 
 | Layer | File | What it does |
 | --- | --- | --- |
-| Data | `data/Toronto Ecoli Data/torontowater.csv` | All E.Coli water quality data since 2007|
+| Data | `data/Water Quality JSON/torontowater.csv` | All E.Coli water quality data since 2007|
 | Data | `data/Toronto Daily Weather` | All daily precipitation data since 2007 |
+| Data | `data/Montreal QUALO/` | Fecal coliform readings and antecedent rainfall, 2012–2026 |
+| Processing | `notebooks/montreal_quality.ipynb` | Concatenates both CSVs, applies the QUALO certification rule, writes two GeoJSONs |
 | Processing | `notebooks/beach-quality.ipynb` | Reads CSV, drops void values, keeps most recent, makes GEOJSON |
 | Structure | `site/index.html` | Defines structure of site, map location, text centering, columns |
 | Presentation | `site/style.css` | Defines colours and font |
@@ -34,7 +38,7 @@ This map shows the water quality of beaches in Toronto, which is otherwise only 
 ## Pipeline
 
 ```
-data/Toronto EColi Data/torontowater.csv  ->  notebooks/beach_quality.ipynb  ->  data/beaches.geojson  ->  site/app.js  ->  the map
+data/Water Quality JSON/torontowater.csv  ->  notebooks/beach_quality.ipynb  ->  data/beaches.geojson  ->  site/app.js  ->  the map
 ```
 
 The notebook drops every sample with no E. coli reading (counted in its output) and drops sampling sites whose coordinates are more than 1km from their beach's centre (also counted and printed — see Testing evidence below), before averaging each beach's remaining sites into one daily reading. A check cell then verifies the written GeoJSON has the expected feature count, stays within Toronto's bounding box, and has the expected properties, before the page ever loads it.
@@ -45,13 +49,18 @@ The outlier check in `beach_quality.ipynb` caught two mislabelled sampling sites
 
 ## Not in this iteration
 
-- **A live, rainfall-based risk estimate.** The original pitch (see A1) was to estimate a beach's current risk from recent rainfall, ahead of the official lab result. That relationship is real — prototyped separately in `notebooks/precipitation_model.ipynb` (logistic regression on antecedent rainfall, test AUC 0.65) and checked against real events in `notebooks/beach_season_case_study.ipynb` — but it isn't wired into the live map yet. The Historical Trends panel on the page shows the same underlying analysis as static context in the meantime.
-- **Other cities.** The site is structured to support more than one city (see the `CITIES` object in `site/app.js`), but no second city's data pipeline has been built. Sydney, Australia is the leading candidate, but it measures a different bacteria (enterococci, not E. coli) under a different grading standard, which needs to be resolved before its data can be added on the same terms as Toronto's.
+- **A live, rainfall-based risk estimate.** Due to testing limitations (testing finished for the season) I was not able to create a predictor for how safe a beach will be using the live rainfall and water quality data. Instead, I opted to show a historical analysis showing the relationship between the two variables and how rainfall does indeed affect the water quality. I would eventuall like to add this function and play around with how it can be incorporated once the season begins again.
 
 ## Data sources
 
 - [Toronto Beaches Water Quality](https://open.toronto.ca/dataset/toronto-beaches-water-quality/), City of Toronto Open Data, Open Government Licence – Toronto, accessed 2026-09-23. E. coli sample results by beach and sampling site, 2007–2026.
 - [Historical daily precipitation](https://climate.weather.gc.ca/historical_data/search_historic_data_e.html), Environment and Climate Change Canada, Open Government Licence – Canada, accessed 2026-10-07. Station: TORONTO CITY (Climate ID 6158355), 2007–2026.
+- [Qualité de l'eau en rive (QUALO) du réseau de suivi du milieu aquatique (RSMA)](https://donnees.montreal.ca/dataset/rsma-qualite-de-l-eau-en-rive-qualo), Ville de Montréal (Service de l'environnement et de la transition écologique), Creative Commons Attribution 4.0 International, accessed 2026-11-27. Fecal coliform results, water temperature and antecedent rainfall at 103 shoreline monitoring stations, 2012–2026. Two files: the current season and the 2012–2025 history, concatenated in `notebooks/montreal_quality.ipynb`.
+- [2022 Environmental Assessment Report: Portrait of the Quality of Montréal's Water Bodies](https://donnees.montreal.ca/dataset/7ec7db2d-72e5-405c-a9ae-7f4269758178), Ville de Montréal, accessed 2026-11-27. Source of the QUALO certification rule (geometric mean ≤ 200 and no more than 10% of samples over 400) and the four quality labels. The notebook checks itself against this report's published figure of 60 certified stations in 2022.
+
+# Limitations
+
+Some limitations I've face during this project, were that Toronto and Montreal stopped publishing the public water quality for the season. Initally I wanted to create a platform that had live updates, but since there was no live testing, that was not possible. So, I changed my direction into a more research driven site looking at the historical relationships between rainfall and water quality. This proved to be meaninful and the results show that rainfall clearly does have an impact on public water quality. Another limitation was that Toronto and Montreal (and any other city) do not have identical testing methods. They test for different bacteria and at a different rate. So finding work arounds to present the results in a meaningful way became apart of my workflow.
 
 # After the Demo
 
@@ -90,7 +99,7 @@ Test 3. I input a unrealistic water threshold.
 
 ## A3 part 3
 
-The fix I made was to add a button that directly links the user to the season summary section. Lines 33-34 in my app.js add the button within my about sections, and lines 557-557 added a listener which tells the code to open the season summary part of the site when clicked. This fix came from the testing as all of the users had trouble finding this portion of the site.
+The fix I made was to add a button that directly links the user to the season summary section. Lines 33-34 in my app.js add the button within my about sections, and lines 557-557 added a listener which tells the code to open the season summary part of the site when clicked. This fix came from the testing as all of the users had trouble finding this portion of the site. 
 
 ### Before — the dropdown was the only way in
 ![The About panel before the fix, with no visible link to the Season Summary](screenshots/before.png)
@@ -99,7 +108,7 @@ The fix I made was to add a button that directly links the user to the season su
 ![The About panel after the fix, showing a "See how rain affects water quality" button](screenshots/after.png)
 
 # What My Map Remembers
-This addition to the map was for the user to be able to place a point of interest on the map, whether it be a new swim spot, water fowl, or other. There is also a function to add favourite beaches to a list so the user can visit them again on the browser. The data is kept within the readers browser on their device. The reader clears the data by clicking on the point and selecting remove point. I have two files that both do work, memory.js is for the point of interest that the reader adds. This works by adding the point to the browsers localStorage so it can stay past a reload. The other file, is remember.js which works by adding a "Save" button to the existing layer's popups, and then keeps a list of the saved beach_ids. So, memory.js is what the reader actually creates, and remember.js is what the reader picks.
+This addition to the map was for the user to be able to place a point of interest on the map, whether it be a new swim spot, water fowl, or other. There is also a function to add favourite beaches to a list so the user can visit them again on the browser. The data is kept within the readers browser on their device. The reader clears the data by clicking on the point and selecting remove point. I have two files that both do work, memory.js is for the point of interest that the reader adds. This works by adding the point to the browsers localStorage so it can stay past a reload. The other file, is remember.js which works by adding a "Save" button to the existing layer's popups, and then keeps a list of the saved beach_ids. So, memory.js is what the reader actually creates, and remember.js is what the reader picks. It is important to note that these `memories` are only local, and can be cleared with the browser data.
 
 ## Screenshot of site with memory
 ![The site with the new features for adding POIs and favouriting beaches](screenshots/Lab10.png)
