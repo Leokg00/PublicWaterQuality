@@ -48,10 +48,6 @@ const CITIES = {
         <ul>
           <li>Live rainfall-based risk estimates &mdash; the model exists in
               <code>precipitation_model.ipynb</code> but is not wired into the map.</li>
-          <li>Other cities &mdash; the code supports them. Montr&eacute;al is next: its data is
-              published as GeoJSON going back to 2003, but it measures fecal coliforms
-              against a 200/100mL limit rather than E. coli against 100, so the two
-              cannot be compared directly until that is handled.</li>
         </ul>
       </section>
       <section>
@@ -181,6 +177,89 @@ const CITIES = {
          aquatique, Ville de Montréal, 2012&ndash;2026; combined sewer figure from the city's 2022
          Environmental Assessment Report.</em></p>`
   }
+};
+
+
+// A text-only panel: no map layer of its own, no dropdown. It exists because the
+// relationship between rainfall and water quality is the finding of this project,
+// and it was otherwise split across two cities' Trends panels.
+const RESEARCH = {
+  title: 'What the data shows',
+  html: `
+    <p class="lede">Rain is the single best predictor of unsafe water at a public beach &mdash;
+       and the same pattern holds in two cities that measure different bacteria, against
+       different legal limits, in different bodies of water.</p>
+
+    <h2>The finding</h2>
+    <p>Each city's readings were sorted by how much rain fell before the sample was taken,
+       then the share of samples over that city's legal limit was counted in each band.</p>
+    <table class="research-table">
+      <tr><th>Rain before sampling</th><th>Toronto<br><small>E. coli over 100</small></th>
+          <th>Montr&eacute;al<br><small>fecal coliforms over 200</small></th></tr>
+      <tr><td>None</td><td>13%</td><td>13%</td></tr>
+      <tr><td>Light</td><td>14%</td><td>17%</td></tr>
+      <tr><td>Moderate</td><td>21%</td><td>24%</td></tr>
+      <tr><td>Heavy</td><td>29%</td><td>32%</td></tr>
+      <tr><td>Very heavy</td><td>44%</td><td>46%</td></tr>
+    </table>
+    <p>Dry weather puts roughly one reading in eight over the limit. After heavy rain it is
+       closer to one in two &mdash; a <strong>three- to fourfold increase</strong> in both cities.</p>
+    <p>Montr&eacute;al's figures come from 31,001 readings across 15 seasons (2012&ndash;2026) at 103
+       shoreline stations. Toronto's come from E.&nbsp;coli sampling at 10 beaches since 2007.
+       The two sets of rainfall bands are not identical, so what matches is the
+       <em>shape</em> of the response, not a reading-for-reading comparison.</p>
+
+    <h2>Why it happens</h2>
+    <p>Montr&eacute;al documents the mechanism directly. Two-thirds of the agglomeration is served by a
+       <strong>combined sewer</strong>: one pipe carrying both stormwater and sewage to the
+       treatment plant. When heavy rain exceeds its capacity, the mixture discharges untreated
+       into the river at known outfalls. The city's own reports trace individual stations'
+       worst readings to specific overflow events on specific dates.</p>
+    <p>That explains the shape of the curve. Contamination does not rise steadily with rainfall &mdash;
+       it jumps once a threshold is crossed and the system starts overflowing. Montr&eacute;al uses
+       <strong>8&nbsp;mm of rain in 24 hours</strong> to flag samples taken in wet conditions.
+       Past that line, <strong>43%</strong> of samples exceeded the limit, against
+       <strong>16%</strong> below it.</p>
+
+    <h2>Where the beach is matters as much as how much it rained</h2>
+    <p>Rain does not affect every beach equally. Grouping Toronto's beaches by the kind of
+       shoreline they sit on, across all readings since 2007:</p>
+    <ul>
+      <li><strong>River or creek mouth &mdash; 38% unsafe.</strong> Runoff arrives concentrated,
+          carrying whatever the watershed collected.</li>
+      <li><strong>Enclosed by a breakwall &mdash; 24%.</strong> The structure that makes the water
+          calm also stops it flushing.</li>
+      <li><strong>Open mainland shore &mdash; 12%.</strong> Exposed to wave action that disperses
+          contamination.</li>
+      <li><strong>Exposed island &mdash; 8%.</strong> Furthest from storm drains and river mouths.</li>
+    </ul>
+    <p>A river-mouth beach on a dry day can be riskier than an island beach after rain. Rainfall
+       sets the overall risk; geography decides who absorbs it.</p>
+
+    <h2>What this means if you are going swimming</h2>
+    <p>Readings are published after a lab result, which takes about a day. Rainfall is known
+       immediately. So the most useful question is not &ldquo;what was yesterday's number&rdquo; but
+       <strong>&ldquo;has it rained in the last two days, and what kind of shoreline am I standing
+       on?&rdquo;</strong></p>
+    <p>If 8&nbsp;mm or more has fallen in the past 24&ndash;48 hours, treat a river-mouth or
+       enclosed beach as suspect regardless of the last published reading.</p>
+
+    <h2>What this does not show</h2>
+    <ul>
+      <li><strong>Correlation, not a forecast.</strong> A logistic regression on antecedent rainfall
+          for Toronto reaches an AUC of 0.65 &mdash; better than chance, not good enough to tell
+          an individual swimmer their beach is safe today. It is not wired into the map.</li>
+      <li><strong>Rain is not the only cause.</strong> Waterfowl, wind direction, water temperature
+          and lake currents all matter and are not modelled here.</li>
+      <li><strong>The two cities are not directly comparable.</strong> Different bacteria, different
+          limits, different sampling frequency &mdash; weekly in Montr&eacute;al, near-daily in Toronto.</li>
+      <li><strong>Montr&eacute;al's stations are not beaches.</strong> Most are park shorelines, street
+          ends and marinas where swimming is not necessarily permitted.</li>
+    </ul>
+
+    <p class="source-note"><em>Sources: City of Toronto Open Data; Environment and Climate Change
+       Canada; Qualit&eacute; de l'eau en rive (QUALO), Ville de Montr&eacute;al, 2012&ndash;2026.
+       Analysis in <code>notebooks/</code>.</em></p>`
 };
 
 
@@ -790,6 +869,8 @@ function showCity(key) {
   document.querySelectorAll('#city-bar [data-city]').forEach(function (btn) {
     btn.classList.toggle('active', btn.dataset.city === key);
   });
+  const rb = document.getElementById('nav-research');
+  if (rb) { rb.classList.remove('active'); }
   currentCity = key;
   // Update the About panel and move the map
 
@@ -916,6 +997,31 @@ Object.keys(CITIES).forEach(function (key) {
   wrap.appendChild(list);
   bar.appendChild(wrap);
 });
+
+// A third nav item, after the cities. Not a dropdown -- it is one page, and it has
+// no data layer, so it swaps the panel and leaves the map where the reader left it.
+function showResearch() {
+  if (seasonView) { exitEventMode(true); }
+  closeMenus();
+  document.querySelectorAll('#city-bar [data-city]').forEach(function (b) {
+    b.classList.remove('active');
+  });
+  const btn = document.getElementById('nav-research');
+  if (btn) { btn.classList.add('active'); }
+
+  document.getElementById('panel-title').textContent = RESEARCH.title;
+  document.getElementById('panel-text').innerHTML = RESEARCH.html;
+}
+
+const researchBtn = document.createElement('button');
+researchBtn.id = 'nav-research';
+researchBtn.type = 'button';
+researchBtn.textContent = 'Research';
+researchBtn.addEventListener('click', function (e) {
+  e.stopPropagation();
+  showResearch();
+});
+bar.appendChild(researchBtn);
 
 // Clicking anywhere else on the page closes the dropdowns
 document.addEventListener('click', closeMenus);
