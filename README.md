@@ -14,12 +14,13 @@ This map shows the water quality of beaches and sampling stations in Toronto and
 4. **Boundary.** The map does not pull live water quality and precipitation data yet, rather just the historical data.
 5. **Data.** Open-source water quality readings from the City of Toronto and Montreal as well as Government of Canada historical precipation data.
 
-## How to run it (if you wanted to add cities)
+## How to run it (if you wanted to add cities) 
+* this is now available through my github under user leokg00
 
 1. Open this folder in VS Code.
 2. Run `notebooks/beach_quality.ipynb` and `montreal_quality.ipynb` top to bottom, make sure all test are passed.
 3. Create your city specific notebook and add your cities data, follow the same steps from formatting a CSV into GeoJSON.
-4. Right-click `site/index.html` and open with live server
+4. Right-click `site/index.html` and open with live server to see the landing page
 
 
 ## The layers
@@ -31,7 +32,8 @@ This map shows the water quality of beaches and sampling stations in Toronto and
 | Data | `data/Montreal QUALO/` | Fecal coliform readings and antecedent rainfall, 2012–2026 |
 | Processing | `notebooks/montreal_quality.ipynb` | Concatenates both CSVs, applies the QUALO certification rule, writes two GeoJSONs |
 | Processing | `notebooks/beach-quality.ipynb` | Reads CSV, drops void values, keeps most recent, makes GEOJSON |
-| Structure | `site/index.html` | Defines structure of site, map location, text centering, columns |
+| Structure | `site/index.html` | Defines structure of the landing page|
+| Structure | `site/map.html` | Defines structure of the map and site functions|
 | Presentation | `site/style.css` | Defines colours and font |
 | Behaviour | `site/app.js` | Loads data, defines site features |
 
@@ -108,7 +110,7 @@ The fix I made was to add a button that directly links the user to the season su
 ![The About panel after the fix, showing a "See how rain affects water quality" button](screenshots/after.png)
 
 # What My Map Remembers
-This addition to the map was for the user to be able to place a point of interest on the map, whether it be a new swim spot, water fowl, or other. There is also a function to add favourite beaches to a list so the user can visit them again on the browser. The data is kept within the readers browser on their device. The reader clears the data by clicking on the point and selecting remove point. I have two files that both do work, memory.js is for the point of interest that the reader adds. This works by adding the point to the browsers localStorage so it can stay past a reload. The other file, is remember.js which works by adding a "Save" button to the existing layer's popups, and then keeps a list of the saved beach_ids. So, memory.js is what the reader actually creates, and remember.js is what the reader picks. It is important to note that these `memories` are only local, and can be cleared with the browser data.
+This addition to the map was for the user to be able to place a point of interest on the map, whether it be a new swim spot, water fowl, or other. There is also a function to add favourite beaches to a list so the user can visit them again on the browser. The data is kept within the readers browser on their device. The reader clears the data by clicking on the point and selecting remove point. I have two files that both do work, memory.js is for the point of interest that the reader adds. This works by adding the point to the browsers localStorage so it can stay past a reload. The other file, is remember.js which works by adding a "Save" button to the existing layer's popups, and then keeps a list of the saved beach_ids. So, memory.js is what the reader actually creates, and remember.js is what the reader picks. It is important to note that these `memories` are only local, and can be cleared with the browser data. This means that all the saved data that the user inputs never leaves the browser (this is a potential future improvement).
 
 ## Screenshot of site with memory
 ![The site with the new features for adding POIs and favouriting beaches](screenshots/Lab10.png)
@@ -116,7 +118,8 @@ This addition to the map was for the user to be able to place a point of interes
 ## Lab 10
 
 This week the way I moved my project forward was by finalizing the data and function of the Montreal portion of my map. The data is a little tricky and different to work with than the data I used for Toronto, it also has data for all "potential recreational spots" rather than hardcoded swim areas. I explain what the data is displaying on the site and implemented the montreal data. My next step is to add the ability to run the same season summary function as Toronto. I also will add a landing page and "what is safe?" page explaining the harms caution around water quality. Once my i've added the season summary, landing page, and what is safe page my project will be done and ready to present. 
+* could not add direct season summary function for montreal, instead added historical trends *
 
 ## AI disclosure
 
-I used Claude Code whenever consulting an AI for the entirety of this project. I chose to use the "blue" lane when doing most of my prompts. I used a lot of the code from labs and folders that were handed out on moodle and asked claude to change data so that it corresponded with my project. Most of the time I got Claude to inform me where a change is to be made and why, so I can gain some insight as to how I can manipulate the code further without the help of the tool. I did go down the "black diamond" lane for the precipitation model notebook, as I did not directly implement the findings into the website. I wanted to see what was possible and if there were correlations between the data. I also used Claude to troubleshoot any weird results I would recive from the code. For example initally my points on the map were not exactly where the beach was. I asked it how it was reciving the coordinates, then found that there were a few outliers within the data (some coordinates we multiple kms apart, when they shouldve been just meters). Then we came up with a work around which was eventually implemented in the notebook. For A3 it was a lot of the same workflow with Claude. This part of the project dealt with a lot more complex code than the MVP, so there was a lot of back and forth as to where to implement new lines. There are portions of the code that I dont understand, like the specifics behind the graphs and charts. All the text on the site is mine, Claude helped me with the dirty work of understanding the coding languages. 
+I used Claude Code whenever consulting an AI for the entirety of this project. I chose to use the "blue" lane when doing most of my prompts. I used a lot of the code from labs and folders that were handed out on moodle and asked claude to change data so that it corresponded with my project. Most of the time I got Claude to inform me where a change is to be made and why, so I can gain some insight as to how I can manipulate the code further without the help of the tool. I did go down the "black diamond" lane for the precipitation model notebook, as I did not directly implement the findings into the website. I wanted to see what was possible and if there were correlations between the data. I also used Claude to troubleshoot any weird results I would recive from the code. For example initally my points on the map were not exactly where the beach was. I asked it how it was reciving the coordinates, then found that there were a few outliers within the data (some coordinates we multiple kms apart, when they shouldve been just meters). Then we came up with a work around which was eventually implemented in the notebook. For A3 and A4 it was a lot of the same workflow with Claude. This part of the project dealt with a lot more complex code than the MVP, so there was a lot of back and forth as to where to implement new lines. There are portions of the code that I dont understand, like the specifics behind the graphs and charts and a lot of the stylistic components to my site. Claude helped me with the dirty work of understanding the coding languages and the execution of most of the sites functions. 
