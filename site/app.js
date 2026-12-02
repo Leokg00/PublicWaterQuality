@@ -1,3 +1,18 @@
+// ===========================================================================
+//  PUBLIC WATER QUALITY -- site behaviour
+//
+//  Read in this order:
+//    1. chart()        a tiny bar-chart helper used by the Trends panels
+//    2. CITIES         all the per-city content and settings, in one object
+//    3. RESEARCH       the text-only Research panel
+//    4. map setup      Leaflet map, tiles, and the variables shared below
+//    5. layers         turning GeoJSON into coloured markers and popups
+//    6. season summary the interactive rain-event feature (Toronto only)
+//    7. panels         what the left-hand column shows, and the nav bar
+//
+//  Adding a city means adding one entry to CITIES. Nothing below it is
+//  city-specific: every function reads what it needs from the city object.
+// ===========================================================================
 // Builds a vertical bar chart from [label, pct] pairs, e.g.
 // chart([['0mm', 13], ['0-5mm', 14], ...])
 function chart(rows) {
@@ -16,6 +31,18 @@ function chart(rows) {
 
 // CITIES: one entry per city. To add a city, copy the toronto block,
 // give it a new key, and change the values.
+// ---------------------------------------------------------------------------
+//  CITIES -- one entry per city, and the only place city-specific text lives.
+//
+//  Required:  name, center, zoom, dataUrl, safeLimit
+//  Optional:  recentDataUrl / parksDataUrl / seasonDataUrl  (extra map layers)
+//             about / trends                                 (panel text)
+//             subject, unitLabel, recentLabel, verdicts       (wording)
+//             latestScale, legend                             (marker colours + key)
+//
+//  A city only gets a dropdown item for a panel it actually has, so Montreal
+//  showing two items and Toronto three needs no special-casing.
+// ---------------------------------------------------------------------------
 const CITIES = {
   toronto: {
     name: 'Toronto',
@@ -186,9 +213,30 @@ const CITIES = {
 const RESEARCH = {
   title: 'What the data shows',
   html: `
-    <p class="lede">Rain is the single best predictor of unsafe water at a public beach &mdash;
+    <p class="lede">Rain is one of the strongest predictors of unsafe water at a public beaches and sampling sites &mdash;
        and the same pattern holds in two cities that measure different bacteria, against
        different legal limits, in different bodies of water.</p>
+
+    <h2>What is being measured</h2>
+    <p><strong>E.&nbsp;coli and fecal coliforms usually aren't what makes you ill.</strong>
+       They are <em>indicator organisms</em>: both live in the intestines of warm-blooded
+       animals, so finding them means sewage or animal waste has reached the water &mdash; and
+       the pathogens that travel with it may be there too. Health Canada's position is that
+       their presence indicates the <em>potential</em> for fecal pathogens, while noting that
+       the link to any individual pathogen is highly variable. A high reading means the water
+       is contaminated, not that you will certainly get sick.</p>
+    <p>Illness linked to swimming in contaminated water is mostly
+       <strong>gastrointestinal</strong> &mdash; diarrhoea, cramps, nausea &mdash; and comes from
+       swallowing water rather than touching it. Ear, eye and skin infections are also associated.
+       Most cases are mild. The risk is higher for young children, who swallow more water, and
+       for older adults, pregnant people and anyone whose immune system is suppressed.</p>
+
+    <h2>What CFU means</h2>
+    <p><strong>Colony forming unit.</strong> A laboratory filters a measured volume of water,
+       incubates the filter on a growth medium, and counts the colonies that appear &mdash; each
+       assumed to have grown from one living bacterium. &ldquo;Per 100&nbsp;mL&rdquo; is the
+       volume tested, a little under half a cup. So <strong>200 CFU/100&nbsp;mL</strong> means
+       200 colonies grew from roughly half a cup of lake water.</p>
 
     <h2>The finding</h2>
     <p>Each city's readings were sorted by how much rain fell before the sample was taken,
@@ -259,24 +307,25 @@ const RESEARCH = {
 
     <p class="source-note"><em>Sources: City of Toronto Open Data; Environment and Climate Change
        Canada; Qualit&eacute; de l'eau en rive (QUALO), Ville de Montr&eacute;al, 2012&ndash;2026.
-       Analysis in <code>notebooks/</code>.</em></p>`
+       Analysis in <code>notebooks/</code>. Indicator-organism framing and health effects from
+       <a href="https://www.canada.ca/en/health-canada/services/publications/healthy-living/recreational-water-quality-guidelines-indicators-fecal-contamination.html">Guidelines
+       for Canadian Recreational Water Quality: Indicators of Fecal Contamination</a>, Health Canada.</em></p>`
 };
 
 
-// BEHAVIOUR: what happens on the page. Runs top to bottom when the page loads.
-// Lab 3. Parts 6 to 8 of the handout ask you to change the lines marked PART.
-
-// PART 7 will change this line. Leave it for now.
+// ---------------------------------------------------------------------------
+//  THE MAP, and the variables every function below shares.
+//
+//  preferCanvas draws markers onto one canvas instead of making an SVG element
+//  each. With 103 Montreal stations that is noticeably smoother to pan.
+// ---------------------------------------------------------------------------
 const map = L.map('map', { preferCanvas: true })
 
-// Base map: OpenStreetMap. It needs the page served by Live Server, which is how
-// this lab opens it. A page opened by double-click gets "Access blocked" tiles.
+// Base map: OpenStreetMap. It is hosted locally through github pages, so the map works offline. Attribution is required by the OSM licence.
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
-
-// Toronto's swimming limit: over 100 E. Coli per 100 mL is unsafe.
 
 let marksAdded = false;    // the favourites panel is added once, not per city
 
@@ -295,6 +344,9 @@ let latestGeo = null;      // the raw beaches.geojson, reused for its geometry
 let eventLayer = null;     // the markers for one past day
 let seasonView = null;     // { eventDate, dayOffset, displayDate, restoreTo }
 
+// ---------------------------------------------------------------------------
+//  LAYERS -- GeoJSON in, coloured markers with popups out.
+// ---------------------------------------------------------------------------
 // Builds one coloured-marker layer from GeoJSON, using the given function
 // to write each marker's popup text.
 // A `scale` is a list of bands, lowest first, each with a `max` and a colour.
@@ -304,6 +356,7 @@ let seasonView = null;     // { eventDate, dayOffset, displayDate, restoreTo }
 //   - Montreal's features carry `unsafe` already worked out, because its
 //     seasonal rule is a geometric mean plus a cap on spikes;
 //   - Toronto has no such key and falls through to the threshold test.
+
 function markerColour(p, city, scale) {
   if (scale) {
     for (let i = 0; i < scale.length; i++) {
@@ -314,6 +367,9 @@ function markerColour(p, city, scale) {
   return unsafe ? colours.unsafe : colours.safe;
 }
 
+// Turns a GeoJSON FeatureCollection into a Leaflet layer of coloured circles.
+// `popupFn` decides what each popup says; `scale` is optional and, when given,
+// colours by value band instead of safe/unsafe.
 function makeLayer(data, city, popupFn, scale) {
   return L.geoJSON(data, {
     pointToLayer: function (feature, latlng) {
@@ -337,6 +393,9 @@ const CATEGORY_RATE = {
   'Exposed island': 8
 };
 
+// The trailing italic line in every popup: what kind of place this is, and how
+// often it goes over the limit. Montreal carries that percentage in its own data
+// (`category_rate`); Toronto has no such key and is looked up in CATEGORY_RATE above.
 function categoryLine(p) {
   if (!p.category) { return ''; }
   // A feature may carry its own rate (Montreal does); fall back to Toronto's
@@ -570,6 +629,12 @@ function seasonPlot(events, baseline, daysAfter) {
   return svg + '</svg>';
 }
 
+// The analysis behind the Season Summary, and the only function here that does
+// real arithmetic. Given a year and a "heavy rain" figure in mm, it finds that
+// season's rain events and measures what happened at the beaches over the days
+// that followed. It validates its inputs first and returns { error } or
+// { warning } rather than throwing, so a word typed into the year box produces a
+// readable sentence instead of "NaN".
 function summariseSeason(data, year, thresh) {
   const yearStr = String(year);
 
@@ -630,6 +695,10 @@ function summariseSeason(data, year, thresh) {
            events: events, daysAfter: data.days_after };
 }
 
+// Turns what summariseSeason() worked out into the HTML string the panel shows.
+// Kept separate from the arithmetic so the wording can change without touching
+// the analysis -- and so the three error, warning and normal cases each get
+// their own sentence rather than a blank panel.
 function renderSeason(result, year, thresh) {
   if (result.error) {
     return '<p style="color:#b3261e"><strong>' + result.error + '</strong></p>';
@@ -660,6 +729,9 @@ function renderSeason(result, year, thresh) {
                 result.baseline + '%. Points above it mean water quality was worse than usual.</em></p>';
 }
 
+// Builds the Season Summary panel: the form first, then the result underneath.
+// This is the feature the three A3 tests cover. The form's submit is the EVENT,
+// run() below is the HANDLER, and writing into #season-out is the UPDATE.
 function showSeason(key) {
   const panel = document.getElementById('panel-text');
 
@@ -707,6 +779,9 @@ function showSeason(key) {
     });
 }
 
+// ---------------------------------------------------------------------------
+//  PANELS AND NAVIGATION -- the left-hand column and the buttons above it.
+// ---------------------------------------------------------------------------
 // "Latest reading" / "3-season average" are base layers, so Leaflet treats them
 // as mutually exclusive -- they're the same points, and showing both at once
 // would just stack two sets of markers. "Nearby parks" is an overlay because it
@@ -729,6 +804,9 @@ function rebuildLayersControl() {
 
 // --- rain-event playback --------------------------------------------------
 
+// The small white banner over the map while a past rain day is showing. It exists
+// so the reader is never looking at historical markers without being told the date.
+// Hidden whenever seasonView is null, which is the normal state.
 function drawEventBanner() {
   const banner = document.getElementById('event-banner');
   if (!seasonView) { banner.hidden = true; banner.innerHTML = ''; return; }
@@ -753,6 +831,9 @@ function drawEventBanner() {
   document.getElementById('event-exit').addEventListener('click', function () { exitEventMode(true); });
 }
 
+// Moves the playback to `offset` days after the rain event: swaps in a fresh
+// marker layer for that date, re-registers it with the switcher, and redraws the
+// banner. Called by the day buttons and once by enterEventMode with 0.
 function setEventDay(offset) {
   seasonView.dayOffset = offset;
   seasonView.displayDate = addDays(seasonView.eventDate, offset);
@@ -763,6 +844,9 @@ function setEventDay(offset) {
   drawEventBanner();
 }
 
+// Starts rain-event playback. Remembers which layer the reader was on so
+// exitEventMode can put it back, hides the live layers, then shows day 0.
+// Does nothing unless both the beach geometry and the season data are loaded.
 function enterEventMode(eventDate, mm) {
   if (!latestGeo || !seasonData) { return; }
   const restoreTo = (recentLayer && map.hasLayer(recentLayer)) ? 'recent' : 'latest';
@@ -830,6 +914,9 @@ map.on('baselayerchange', function (e) {
   renderLegend();   // the key follows the layer
 });
 
+// Shows one panel for one city, and switches city first if needed. 'season'
+// builds its own content and returns early; 'about' and 'trends' are just HTML
+// read straight off the city object as city[section].
 function showSection(key, section) {
   const city = CITIES[key];
   if (key !== currentCity) { showCity(key); }
@@ -851,6 +938,8 @@ function showSection(key, section) {
   const jump = document.getElementById('go-season');
   if (jump) { jump.addEventListener('click', function () { showSection(key, 'season'); }); }
 }
+// Shown when the data fails to load. The legend is hidden at the same time: a key
+// promising red and green markers is worse than no key when there are no markers.
 function showMapError(message) {
   const box = document.getElementById('map-error');
   box.innerHTML = '<strong>Map data unavailable</strong><br>' + message;
@@ -862,6 +951,12 @@ function clearMapError() {
   document.getElementById('map-error').hidden = true;
   document.querySelector('.legend').hidden = false;
 }
+// Switches the whole map to another city: moves the view, removes the old layers,
+// fetches the new ones, then rebuilds the switcher and the legend.
+//
+// Only dataUrl is required. A city without recentDataUrl, parksDataUrl or
+// seasonDataUrl gets null layers and a shorter switcher rather than an error --
+// which is how Montreal works with two layers while Toronto has three.
 function showCity(key) {
   const city = CITIES[key];
 
@@ -953,8 +1048,14 @@ function closeMenus() {
 }
 
 // The items in each city's dropdown: [section key, label shown]
+// Each key here matches a property name on the city object, which is how
+// showSection finds the text: city[section]. Because the lookup is dynamic, a
+// search for "city.about" finds nothing -- the `about` and `trends` properties in
+// CITIES are used, despite looking unreferenced.
 const SECTIONS = [['about', 'About'], ['trends', 'Historical trends'], ['season', 'Season summary']];
 
+// Builds the nav bar: one dropdown per city, then the Research button. This runs
+// once, when the page loads, so adding a city to CITIES is enough to get a button.
 const bar = document.getElementById('city-bar');
 Object.keys(CITIES).forEach(function (key) {
   const wrap = document.createElement('div');
@@ -1013,6 +1114,8 @@ function showResearch() {
   document.getElementById('panel-text').innerHTML = RESEARCH.html;
 }
 
+// Research is a plain button, not a dropdown: it is one page, so there is nothing
+// to open. It carries no data-city, which is how showCity knows to un-highlight it.
 const researchBtn = document.createElement('button');
 researchBtn.id = 'nav-research';
 researchBtn.type = 'button';
